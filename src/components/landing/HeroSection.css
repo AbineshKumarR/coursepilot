@@ -1,0 +1,33 @@
+.hero-line-mask {
+  display: block;
+  overflow: hidden;
+  padding-top: 0.02em;
+  margin-top: -0.02em;
+  padding-bottom: 0.09em;
+  margin-bottom: -0.09em;
+}
+
+.hero-line-inner {
+  display: block;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-line-mask {
+    overflow: visible;
+  }
+
+  .hero-line-inner {
+    will-change: auto;
+  }
+
+  [data-hero-eyebrow],
+  [data-hero-line],
+  [data-hero-lead],
+  [data-hero-cta],
+  [data-hero-collab] {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+}

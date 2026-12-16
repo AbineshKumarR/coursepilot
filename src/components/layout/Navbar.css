@@ -1,0 +1,135 @@
+/* Water-fill hover button styling for Navbar buttons (reusable via CSS custom properties) */
+.nav-water-btn,
+.nav-water-review-wrap > button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: var(--water-bg, #000000) !important;
+  color: var(--water-color, #ffffff) !important;
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--water-border, rgba(255, 255, 255, 0.24)) !important;
+  transform: none !important;
+  transition:
+    color 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.2s ease;
+}
+
+.nav-water-btn > *,
+.nav-water-review-wrap > button > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Liquid surface layers */
+.nav-water-btn::before,
+.nav-water-btn::after,
+.nav-water-review-wrap > button::before,
+.nav-water-review-wrap > button::after {
+  content: "";
+  position: absolute;
+  left: -60%;
+  top: 102%;
+  width: 220%;
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nav-water-btn::before,
+.nav-water-review-wrap > button::before {
+  border-radius: 42%;
+  background-color: var(--water-fill, #ffffff);
+  transform: translate3d(0, 0%, 0) rotate(0deg);
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-water-btn::after,
+.nav-water-review-wrap > button::after {
+  border-radius: 39%;
+  background-color: var(--water-fill-secondary, rgba(255, 255, 255, 0.42));
+  transform: translate3d(0, 4%, 0) rotate(22deg);
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Hover-capable devices: liquid rises from bottom on hover / focus-visible */
+@media (hover: hover) and (pointer: fine) {
+  .nav-water-btn:hover,
+  .nav-water-btn:focus-visible,
+  .nav-water-review-wrap > button:hover,
+  .nav-water-review-wrap > button:focus-visible {
+    color: var(--water-hover-color, #0a0a0a) !important;
+    box-shadow: inset 0 0 0 1px var(--water-hover-border, rgba(255, 255, 255, 0.9)) !important;
+  }
+
+  .nav-water-btn:hover::before,
+  .nav-water-btn:focus-visible::before,
+  .nav-water-review-wrap > button:hover::before,
+  .nav-water-review-wrap > button:focus-visible::before {
+    transform: translate3d(0, -48%, 0) rotate(135deg);
+  }
+
+  .nav-water-btn:hover::after,
+  .nav-water-btn:focus-visible::after,
+  .nav-water-review-wrap > button:hover::after,
+  .nav-water-review-wrap > button:focus-visible::after {
+    transform: translate3d(0, -52%, 0) rotate(195deg);
+  }
+}
+
+.nav-water-btn:focus-visible,
+.nav-water-review-wrap > button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Mobile & touch-only devices: static filled state, no tap fill */
+@media (hover: none), (pointer: coarse) {
+  .nav-water-btn,
+  .nav-water-btn:hover,
+  .nav-water-btn:active,
+  .nav-water-btn:focus,
+  .nav-water-review-wrap > button,
+  .nav-water-review-wrap > button:hover,
+  .nav-water-review-wrap > button:active,
+  .nav-water-review-wrap > button:focus {
+    background-color: var(--water-touch-bg, #ffffff) !important;
+    color: var(--water-touch-color, #0a0a0a) !important;
+    box-shadow: inset 0 0 0 1px var(--water-hover-border, rgba(255, 255, 255, 0.9)) !important;
+    transform: none !important;
+  }
+
+  .nav-water-btn::before,
+  .nav-water-btn::after,
+  .nav-water-review-wrap > button::before,
+  .nav-water-review-wrap > button::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-water-btn,
+  .nav-water-review-wrap > button {
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  .nav-water-btn::before,
+  .nav-water-btn::after,
+  .nav-water-review-wrap > button::before,
+  .nav-water-review-wrap > button::after {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .nav-water-btn:hover,
+  .nav-water-btn:focus-visible,
+  .nav-water-review-wrap > button:hover,
+  .nav-water-review-wrap > button:focus-visible {
+    background-color: var(--water-hover-bg, #ffffff) !important;
+    color: var(--water-hover-color, #0a0a0a) !important;
+  }
+}

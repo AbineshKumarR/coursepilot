@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#0B101E" />
+  <rect
+    x="1.25"
+    y="1.25"
+    width="61.5"
+    height="61.5"
+    rx="14.75"
+    stroke="#94A3B8"
+    stroke-opacity="0.28"
+    stroke-width="2"
+  />
+  <!-- Simplified bold ascending beam + NE vector for crisp 16x16 and 32x32 rendering -->
+  <path d="M15 43L31 27L37 33L21 49L15 43Z" fill="#94A3B8" />
+  <path d="M19 15H49V45L40 36V24H28L19 15Z" fill="#F8FAFC" />
+</svg>

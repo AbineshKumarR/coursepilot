@@ -1,0 +1,111 @@
+body {
+  overflow-x: clip;
+}
+
+.landing-stage {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  height: 100svh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: #000000;
+}
+
+.landing-panel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+.landing-panel-inner {
+  width: 100%;
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 4vw, 2rem);
+  padding-top: clamp(4.75rem, 11dvh, 6rem);
+  padding-bottom: clamp(1rem, 3dvh, 2.5rem);
+}
+
+.landing-hero-title {
+  font-size: clamp(1.75rem, 0.95rem + 3.2vmin, 4.25rem);
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+.landing-section-title {
+  font-size: clamp(1.375rem, 0.9rem + 2.2vmin, 2.75rem);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.landing-lead {
+  font-size: clamp(0.875rem, 0.78rem + 0.45vmin, 1.15rem);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+@media (max-height: 500px) {
+  .landing-panel-inner {
+    padding-top: 4.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .landing-hero-title {
+    font-size: clamp(1.4rem, 0.9rem + 2.5vmin, 2.25rem);
+  }
+
+  .landing-section-title {
+    font-size: clamp(1.2rem, 0.85rem + 1.8vmin, 1.85rem);
+  }
+
+  .landing-lead {
+    font-size: clamp(0.8rem, 0.75rem + 0.35vmin, 0.95rem);
+    line-height: 1.35;
+  }
+
+  .landing-short-hide {
+    display: none;
+  }
+
+  .landing-short-compact {
+    margin-bottom: 0.5rem !important;
+  }
+
+  .landing-card {
+    padding: 0.75rem !important;
+  }
+
+  .landing-card-grid {
+    gap: 0.625rem !important;
+  }
+
+  .landing-card-text {
+    font-size: 0.75rem !important;
+    line-height: 1.3 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-stage {
+    height: auto;
+    overflow: visible;
+  }
+
+  .landing-panel {
+    position: relative;
+    inset: auto;
+    height: auto;
+    min-height: 100vh;
+    min-height: 100svh;
+    min-height: 100dvh;
+    will-change: auto;
+  }
+}
