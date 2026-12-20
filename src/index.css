@@ -1,3 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
 /* Ensure custom-chevron selects suppress native dropdown arrows cross-browser */
 select.cp-select {
   -webkit-appearance: none !important;
