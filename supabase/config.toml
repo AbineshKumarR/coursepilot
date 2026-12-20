@@ -1,0 +1,14 @@
+# Supabase CLI configuration for CoursePilot.
+# Do not link or deploy until deployment and abuse controls are ready.
+
+[functions.course-summary]
+# Disable gateway JWT verification because CoursePilot currently uses an
+# `sb_publishable_*` public key for unauthenticated anonymous browsing
+# (supabase-js omits `Authorization: Bearer` when no user session exists).
+#
+# SECURITY NOTE: Setting verify_jwt = false removes Supabase gateway JWT
+# verification, making this endpoint publicly reachable from the internet.
+# Neither the public publishable key (`apikey`) nor CORS headers act as
+# authentication or abuse protection; add server-side rate limiting /
+# caching / bot protection before open production use.
+verify_jwt = false

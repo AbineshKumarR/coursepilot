@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import gsap from "gsap";
 import { useGSAP } from "@gsap/react";
 import ReviewButton from "../common/ReviewButton";
@@ -8,7 +8,6 @@ import "./Navbar.css";
 
 gsap.registerPlugin(useGSAP);
 
-const FORM_URL = "https://forms.gle/zd6nTbFLMtp8dofd7";
 const TOP_VISIBLE_OFFSET = 12;
 const DIRECTION_THRESHOLD = 10;
 
@@ -19,6 +18,7 @@ export default function Navbar() {
   const ignoreScrollUntilRef = useRef(0);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const isLandingRoute = pathname === "/";
 
   const { contextSafe } = useGSAP({ scope: headerRef });
@@ -114,7 +114,7 @@ export default function Navbar() {
 
   const handleMobilePostReview = () => {
     setMobileMenuOpen(false);
-    window.open(FORM_URL, "_blank", "noopener,noreferrer");
+    navigate("/write-review");
   };
 
   return (

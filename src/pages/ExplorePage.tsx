@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router";
 
 import useCourseData from "../hooks/useCourseData";
 import useCourseFilters from "../hooks/useCourseFilters";
@@ -7,17 +8,25 @@ import FilterBar from "../components/courses/FilterBar";
 import CourseCard from "../components/courses/CourseCard";
 import CourseDetail from "../components/courses/CourseDetail";
 
-import type { Course } from "../types/course";
-
 export default function ExplorePage() {
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   // 1. Fetch course and review data
   const {
     courses,
     reviews,
+    hasLoadedCourses,
+    hasLoadedReviews,
+    coursesLoading,
     isLoading,
+    coursesError,
+    reviewsError,
+    refreshError,
     lastUpdated,
     loadData,
   } = useCourseData();
+
+  const reviewsUnavailable = Boolean(reviewsError) && !hasLoadedReviews;
 
   // 2. Handle searching, filtering, and sorting
   const {
@@ -26,13 +35,54 @@ export default function ExplorePage() {
     sortBy,
     setSortBy,
     uniqueDepts,
+    uniqueDeliveryModes,
+    uniqueProgrammes,
     processedCourses,
+    hasActiveFilters,
     resetFilters,
   } = useCourseFilters(courses);
 
-  // 3. Track the currently selected course
-  const [selectedCourse, setSelectedCourse] =
-    useState<Course | null>(null);
+  // 3. Track selected course strictly by UUID so refreshes keep modal data fresh
+  const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
+  const handledCourseParamRef = useRef<string | null>(null);
+
+  const courseIdParam = searchParams.get("courseId")?.trim() ?? "";
+
+  useEffect(() => {
+    if (!courseIdParam) {
+      handledCourseParamRef.current = null;
+      return;
+    }
+
+    if (!hasLoadedCourses) {
+      return;
+    }
+
+    if (handledCourseParamRef.current === courseIdParam) {
+      return;
+    }
+
+    const exists = courses.some((course) => course.id === courseIdParam);
+    handledCourseParamRef.current = courseIdParam;
+
+    if (exists) {
+      setSelectedCourseId(courseIdParam);
+    }
+  }, [hasLoadedCourses, courseIdParam, courses]);
+
+  const selectedCourse = useMemo(() => {
+    if (!selectedCourseId) return null;
+    return courses.find((course) => course.id === selectedCourseId) ?? null;
+  }, [courses, selectedCourseId]);
+
+  const handleCloseDetail = () => {
+    setSelectedCourseId(null);
+    if (courseIdParam) {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete("courseId");
+      setSearchParams(nextParams, { replace: true });
+    }
+  };
 
   // 4. Show floating "Move to Top" button once FilterBar scrolls past top of viewport
   const filterBarRef = useRef<HTMLDivElement>(null);
@@ -94,7 +144,7 @@ export default function ExplorePage() {
 
   return (
     <div className="min-h-screen bg-transparent">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-20">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-28 sm:pb-24">
         {/* Page Heading */}
         <div className="mb-10 sm:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div className="max-w-2xl">
@@ -108,13 +158,58 @@ export default function ExplorePage() {
             </p>
           </div>
 
-          {/* Loading Indicator */}
-          {isLoading && (
-            <div className="flex items-center space-x-3 text-indigo-700 bg-white/95 px-5 py-2.5 rounded-2xl border border-white/20 shadow-lg shadow-black/25 animate-pulse">
-              <i className="fa-solid fa-circle-notch fa-spin"></i>
-              <span className="text-sm font-bold">Syncing Records...</span>
-            </div>
-          )}
+          <div className="flex flex-wrap items-center gap-3 min-w-0 md:shrink-0">
+            {/* Sync Status / Refresh Controls */}
+            {isLoading ? (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center space-x-3 text-slate-100 bg-white/[0.08] px-5 py-2.5 rounded-2xl border border-white/15 backdrop-blur-xl shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)] animate-pulse motion-reduce:animate-none whitespace-nowrap shrink-0"
+              >
+                <i
+                  className="fa-solid fa-circle-notch fa-spin text-indigo-300"
+                  aria-hidden="true"
+                ></i>
+                <span className="text-sm font-semibold">Syncing Records...</span>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-2xl border border-white/15 bg-white/[0.08] px-4 py-2.5 backdrop-blur-xl shadow-[0_12px_28px_-10px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.12)]">
+                {lastUpdated && (
+                  <>
+                    <span className="text-xs text-slate-300 whitespace-nowrap tabular-nums">
+                      Last synced: {lastUpdated.toLocaleTimeString()}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="hidden sm:inline-block h-3.5 w-px bg-white/20"
+                    />
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void loadData()}
+                  disabled={isLoading}
+                  className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-lg px-2 py-0.5 text-sm font-semibold text-white hover:bg-white/[0.10] hover:text-indigo-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 cursor-pointer"
+                >
+                  <i
+                    className="fa-solid fa-sync text-xs text-slate-300"
+                    aria-hidden="true"
+                  ></i>
+                  <span>Refresh Courses</span>
+                </button>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navigate("/write-review")}
+              className="inline-flex items-center gap-2 whitespace-nowrap shrink-0 rounded-2xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white border border-indigo-400/30 shadow-[0_12px_28px_-8px_rgba(79,70,229,0.55)] hover:bg-indigo-500 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 cursor-pointer"
+            >
+              <i className="fa-solid fa-pen-to-square" aria-hidden="true" />
+              <span>Write a Review</span>
+            </button>
+          </div>
         </div>
 
         {/* Unified Filter & Sort Controls */}
@@ -123,66 +218,129 @@ export default function ExplorePage() {
           filters={filters}
           onChange={setFilters}
           availableDepartments={uniqueDepts}
+          availableDeliveryModes={uniqueDeliveryModes}
+          availableProgrammes={uniqueProgrammes}
           sortBy={sortBy}
           onSortChange={setSortBy}
           courseCount={processedCourses.length}
+          hasActiveFilters={hasActiveFilters}
+          onReset={resetFilters}
         />
 
-        {/* Course Grid */}
-        {processedCourses.length > 0 ? (
+        {/* Refresh / Partial Review Error Banner */}
+        {hasLoadedCourses && refreshError && (
+          <div
+            role="alert"
+            className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 backdrop-blur-xl px-5 py-3.5 text-sm text-amber-100"
+          >
+            <span>
+              Could not refresh latest data ({refreshError}). Showing
+              previously loaded records.
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              disabled={isLoading}
+              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              Retry
+            </button>
+          </div>
+        )}
+
+        {hasLoadedCourses && !refreshError && reviewsUnavailable && (
+          <div
+            role="alert"
+            className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 backdrop-blur-xl px-5 py-3.5 text-sm text-amber-100"
+          >
+            <span>
+              Courses loaded, but student reviews could not be retrieved (
+              {reviewsError}).
+            </span>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              disabled={isLoading}
+              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 cursor-pointer"
+            >
+              Retry Reviews
+            </button>
+          </div>
+        )}
+
+        {/* Course Grid / Loading / Error / Empty States */}
+        {coursesError && !hasLoadedCourses ? (
+          <div className="mt-12 text-center py-20 px-6 bg-white rounded-[40px] border border-rose-200 shadow-xl shadow-black/25">
+            <div className="bg-rose-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
+              <i className="fa-solid fa-triangle-exclamation text-rose-500 text-3xl"></i>
+            </div>
+
+            <h3 className="text-2xl font-bold text-slate-800">
+              Unable to load courses
+            </h3>
+
+            <p className="text-slate-500 mt-3 max-w-md mx-auto text-base">
+              {coursesError}
+            </p>
+
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              disabled={isLoading}
+              className="mt-8 bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : coursesLoading && !hasLoadedCourses ? (
+          <div className="mt-12 text-center py-24 px-6 bg-white/10 rounded-[40px] border border-white/15 backdrop-blur-xl shadow-xl shadow-black/25">
+            <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mx-auto mb-5">
+              <i className="fa-solid fa-circle-notch fa-spin text-indigo-300 text-2xl"></i>
+            </div>
+            <h3 className="text-xl font-bold text-white">Loading courses...</h3>
+            <p className="text-slate-300 mt-2 text-sm">
+              Fetching latest course records from Supabase.
+            </p>
+          </div>
+        ) : processedCourses.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mt-10">
             {processedCourses.map((course) => (
               <CourseCard
                 key={course.id}
                 course={course}
-                onClick={setSelectedCourse}
+                onClick={(clickedCourse) => setSelectedCourseId(clickedCourse.id)}
                 revealKey={listRevealKey}
+                reviewsUnavailable={reviewsUnavailable}
               />
             ))}
           </div>
         ) : (
           /* Empty State */
-          <div className="mt-12 text-center py-24 px-6 bg-white rounded-[40px] border-2 border-dashed border-slate-200 shadow-xl shadow-black/25">
-            <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <i className="fa-solid fa-search text-slate-300 text-3xl"></i>
+          <div className="mt-12 text-center py-24 px-6 bg-white/[0.07] rounded-[40px] border-2 border-dashed border-white/20 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]">
+            <div className="bg-white/[0.08] border border-white/15 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <i
+                className="fa-solid fa-search text-slate-300 text-3xl"
+                aria-hidden="true"
+              ></i>
             </div>
 
-            <h3 className="text-2xl font-bold text-slate-800">
-              No courses found
+            <h3 className="text-2xl font-bold text-white">
+              Looks like we haven&apos;t found your match yet.
             </h3>
 
-            <p className="text-slate-400 mt-3 max-w-sm mx-auto text-lg">
-              Try adjusting your filters or search terms to find what
-              you&apos;re looking for.
+            <p className="text-slate-300 mt-3 max-w-md mx-auto text-lg leading-relaxed">
+              Try adjusting your filters. There&apos;s more to explore.
             </p>
 
             <button
+              type="button"
               onClick={resetFilters}
-              className="mt-10 bg-indigo-50 text-indigo-600 px-10 py-3 rounded-2xl font-bold hover:bg-indigo-100 transition-colors"
+              className="mt-10 rounded-2xl border border-white/20 bg-white/[0.10] px-10 py-3 font-bold text-white hover:bg-white/[0.18] hover:border-white/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 cursor-pointer"
             >
               Reset Filters
             </button>
           </div>
         )}
-
-        {/* Last Successful Sync */}
-        {lastUpdated && (
-          <p className="mt-8 text-xs text-slate-400 text-right">
-            Last synced: {lastUpdated.toLocaleTimeString()}
-          </p>
-        )}
-
-        {/* Manual Refresh */}
-        <div className="mt-4 text-right">
-          <button
-            onClick={loadData}
-            disabled={isLoading}
-            className="text-sm font-semibold text-slate-300 hover:text-indigo-300 disabled:opacity-50 transition-colors"
-          >
-            <i className="fa-solid fa-sync mr-2"></i>
-            Refresh Courses
-          </button>
-        </div>
       </div>
 
       {/* Selected Course Modal */}
@@ -190,7 +348,12 @@ export default function ExplorePage() {
         <CourseDetail
           course={selectedCourse}
           reviews={activeReviews}
-          onClose={() => setSelectedCourse(null)}
+          onClose={handleCloseDetail}
+          onWriteReview={(courseId) =>
+            navigate(`/write-review?courseId=${encodeURIComponent(courseId)}`)
+          }
+          reviewsUnavailable={reviewsUnavailable}
+          reviewsError={reviewsError}
         />
       )}
 
@@ -201,7 +364,7 @@ export default function ExplorePage() {
         aria-label="Move to top"
         aria-hidden={!showMoveToTop}
         tabIndex={showMoveToTop ? 0 : -1}
-        className={`fixed bottom-5 right-5 sm:bottom-8 sm:right-8 z-40 inline-flex h-11 w-11 sm:h-auto sm:w-auto items-center justify-center gap-2 rounded-full sm:px-4 sm:py-2.5 text-sm font-semibold text-white border border-indigo-300/35 bg-indigo-600/80 backdrop-blur-xl shadow-[0_12px_28px_-8px_rgba(79,70,229,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[opacity,transform,background-color] duration-300 ease-out hover:bg-indigo-500/90 hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060a] motion-reduce:transition-none cursor-pointer ${
+        className={`fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 sm:left-auto sm:bottom-6 sm:right-6 z-40 inline-flex h-10 w-10 sm:h-auto sm:w-auto items-center justify-center gap-2 rounded-full sm:px-4 sm:py-2.5 text-sm font-semibold text-white border border-indigo-300/35 bg-indigo-600/85 backdrop-blur-xl shadow-[0_12px_28px_-8px_rgba(79,70,229,0.55),inset_0_1px_0_rgba(255,255,255,0.28)] transition-[opacity,transform,background-color] duration-300 ease-out hover:bg-indigo-500/95 hover:-translate-y-0.5 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-[#05060a] motion-reduce:transition-none cursor-pointer ${
           showMoveToTop
             ? "opacity-100 translate-y-0 pointer-events-auto"
             : "opacity-0 translate-y-4 pointer-events-none"
