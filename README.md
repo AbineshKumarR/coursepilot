@@ -13,7 +13,7 @@ A student elective discovery and peer-review platform built for **NIT Tiruchirap
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%26_Edge_Functions-3FCF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 [![Gemini API](https://img.shields.io/badge/Gemini_API-Structured_Summaries-4285F4?style=flat-square&logo=google&logoColor=white)](https://ai.google.dev/)
 
-[About](#about-the-project) · [Features](#features) · [Architecture](#application-architecture) · [Getting Started](#getting-started) · [Database](#database-overview) · [AI Summaries](#ai-summary-system) · [Security](#security-considerations)
+[About](#about-the-project) · [Screenshots](#screenshots--preview) · [Features](#features) · [Architecture](#application-architecture) · [Getting Started](#getting-started) · [Database](#database-overview) · [AI Summaries](#ai-summary-system) · [Security](#security-considerations)
 
 </div>
 
@@ -33,14 +33,60 @@ Choosing electives at NIT Tiruchirappalli often relies on scattered chat threads
 
 ## Screenshots / Preview
 
-Application UI screenshots have not been added to this repository yet.
+### Landing Page
 
-Once captured, place them under a dedicated `docs/screenshots/` directory and embed them here for:
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/landing%20page/slide1.png" alt="CoursePilot landing page hero with ParticleWave background" width="100%" />
+      <br /><sub><b>Hero Section</b> — Midnight canvas with animated particle wave</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/landing%20page/slide2.png" alt="CoursePilot course selection journey section highlighting AI assist" width="100%" />
+      <br /><sub><b>Selection Journey</b> — Explore, filter, evaluate, and AI assist</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/landing%20page/slide3.png" alt="CoursePilot about section explaining why the platform exists for NIT Trichy" width="100%" />
+      <br /><sub><b>About Section</b> — Why CoursePilot exists for NIT Trichy</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/landing%20page/slide4.png" alt="CoursePilot landing page footer with call to action and attribution" width="100%" />
+      <br /><sub><b>Footer & CTA</b> — Direct entry to Explore Courses and contact</sub>
+    </td>
+  </tr>
+</table>
 
-- **Landing Page** (`/`) — Hero, feature overview, and navigation into the catalogue.
-- **Explore Courses** (`/explore`) — Search, multi-facet filtering, sorting, and course cards.
-- **Course Detail & AI Smart Summary** — Rating breakdown, structured AI summary, and peer review cards.
-- **Write a Review** (`/write-review`) — Searchable course picker, colour-graded 1–5 rating selectors, and submission confirmation modal.
+### Explore Courses & AI Smart Summary
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/explore%20page/page1.png" alt="Explore Courses page with search, filters, sorting, and 393 course cards" width="100%" />
+      <br /><sub><b>Student Feedback Hub</b> — Search, multi-facet filters, sync controls, and catalogue cards</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/explore%20page/page2.png" alt="Course detail modal displaying recommendation score, AI Smart Summary, and student review card" width="100%" />
+      <br /><sub><b>Course Detail & AI Smart Summary</b> — Structured summary with review count and confidence badge</sub>
+    </td>
+  </tr>
+</table>
+
+### Write a Review & Confirmation
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/write%20review%20page/page1.png" alt="Write a Review page featuring searchable and filterable course picker" width="100%" />
+      <br /><sub><b>Course Picker</b> — Search by code or name, filter by department or elective type</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/write%20review%20page/page2.png" alt="Review submission confirmation modal with View Course in Explore and Submit Another Review buttons" width="100%" />
+      <br /><sub><b>Submission Confirmation</b> — Animated modal with direct link back to Explore</sub>
+    </td>
+  </tr>
+</table>
 
 *(Status illustrations used by the maintenance and unexpected error views are stored at `src/assets/maintenance-robot.jpg` and `src/assets/error-robot.jpg`.)*
 
@@ -136,6 +182,7 @@ flowchart TB
 ```text
 .
 ├── docs/
+│   ├── screenshots/                  # Landing, Explore, and Write Review UI screenshots
 │   └── maintenance-mode.md           # Maintenance mode toggle guide
 ├── public/                           # Favicons and app icon
 ├── src/
@@ -464,7 +511,6 @@ When deploying to a static host (Vercel, Netlify, Cloudflare Pages, etc.):
 
 Proposed future improvements (not yet implemented):
 
-- Capturing and embedding UI screenshots in this README.
 - Adding a `test` script to `package.json` and CI workflow checks (typecheck, build, offline unit tests).
 - Hosting configuration for SPA fallback rewrites.
 - Bot/abuse protection on anonymous review submissions.
