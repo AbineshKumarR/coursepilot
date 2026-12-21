@@ -1,13 +1,20 @@
-import { BrowserRouter, Routes, Route } from "react-router";
+import { BrowserRouter, Routes, Route, useLocation, useNavigate } from "react-router";
 
 import MainLayout from "./components/layout/MainLayout";
 import LandingPage from "./pages/LandingPage";
 import ExplorePage from "./pages/ExplorePage";
 import WriteReviewPage from "./pages/WriteReviewPage";
+import ErrorBoundary from "./components/status/ErrorBoundary";
 
-export default function AppRouter() {
+function AppRoutes() {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   return (
-    <BrowserRouter>
+    <ErrorBoundary
+      resetKey={location.pathname}
+      onGoHome={() => navigate("/", { replace: true })}
+    >
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<LandingPage />} />
@@ -15,6 +22,14 @@ export default function AppRouter() {
           <Route path="/write-review" element={<WriteReviewPage />} />
         </Route>
       </Routes>
+    </ErrorBoundary>
+  );
+}
+
+export default function AppRouter() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }

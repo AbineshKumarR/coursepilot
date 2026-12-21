@@ -116,3 +116,93 @@ select.cp-select::picker-icon {
     stroke-dashoffset: 0;
   }
 }
+
+/* Status pages (Maintenance & Unexpected Error) — calm compositor-only motion */
+@keyframes cp-status-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cp-status-illustration-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes cp-status-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-9px);
+  }
+}
+
+@keyframes cp-status-dot-pulse {
+  0%,
+  100% {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.25);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cp-status-illustration-enter {
+    animation: cp-status-illustration-in 680ms cubic-bezier(0.22, 1, 0.36, 1)
+      both;
+  }
+
+  .cp-status-float {
+    animation: cp-status-float 5.2s ease-in-out 700ms infinite;
+  }
+
+  .cp-status-fade-1 {
+    animation: cp-status-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+  }
+
+  .cp-status-fade-2 {
+    animation: cp-status-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+  }
+
+  .cp-status-fade-3 {
+    animation: cp-status-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) 300ms both;
+  }
+
+  .cp-status-fade-4 {
+    animation: cp-status-fade-up 520ms cubic-bezier(0.22, 1, 0.36, 1) 390ms both;
+  }
+
+  .cp-status-dot {
+    animation: cp-status-dot-pulse 2.6s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cp-status-illustration-enter,
+  .cp-status-float,
+  .cp-status-fade-1,
+  .cp-status-fade-2,
+  .cp-status-fade-3,
+  .cp-status-fade-4,
+  .cp-status-dot {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

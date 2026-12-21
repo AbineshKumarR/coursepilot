@@ -25,6 +25,8 @@ import {
 import RatingScaleInput from "./RatingScaleInput";
 import CoursePicker from "./CoursePicker";
 import ReviewSuccessModal from "./ReviewSuccessModal";
+import useNetworkStatus from "../../hooks/useNetworkStatus";
+import { getReviewSubmitErrorCopy } from "../../utils/errorMessages";
 
 export interface ReviewFormProps {
   courses: Course[];
@@ -163,12 +165,16 @@ export default function ReviewForm({
   onViewCourseInExplore,
   onSubmitPayload,
 }: ReviewFormProps) {
+  const { isOnline } = useNetworkStatus();
   const [values, setValues] = useState<ReviewFormValues>(() =>
     createInitialValues(initialCourseId)
   );
   const [errors, setErrors] = useState<ReviewValidationErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<{
+    title: string;
+    description?: string;
+  } | null>(null);
   const [submittedReviewId, setSubmittedReviewId] = useState<string | null>(
     null
   );
@@ -264,9 +270,11 @@ export default function ReviewForm({
     setSubmitError(null);
 
     if (hasIncompleteCatalogue) {
-      setSubmitError(
-        "Teaching methods catalogue is incomplete. Please retry loading before submitting."
-      );
+      setSubmitError({
+        title: "Unable to submit right now.",
+        description:
+          "Teaching methods catalogue is incomplete. Please retry loading before submitting.",
+      });
       return;
     }
 
@@ -281,7 +289,10 @@ export default function ReviewForm({
     }
 
     if (!onSubmitPayload) {
-      setSubmitError("Review submission service is not configured.");
+      setSubmitError({
+        title: "Your review couldn't be submitted.",
+        description: "Review submission service is temporarily unavailable.",
+      });
       return;
     }
 
@@ -299,11 +310,10 @@ export default function ReviewForm({
           : "submitted"
       );
     } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Unable to submit your review right now. Please try again.";
-      setSubmitError(message);
+      if (import.meta.env?.DEV) {
+        console.error("Review submission error:", err);
+      }
+      setSubmitError(getReviewSubmitErrorCopy({ isOnline, error: err }));
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -351,9 +361,14 @@ export default function ReviewForm({
       {submitError && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-400/35 bg-rose-500/10 backdrop-blur-xl px-4 py-3 text-sm text-rose-200"
+          className="rounded-2xl border border-rose-400/35 bg-[#160b0f]/85 backdrop-blur-xl px-4 py-3.5 text-sm text-rose-100 space-y-1"
         >
-          {submitError}
+          <p className="font-semibold text-white">{submitError.title}</p>
+          {submitError.description && (
+            <p className="text-xs sm:text-sm text-rose-200/90 leading-relaxed">
+              {submitError.description}
+            </p>
+          )}
         </div>
       )}
 

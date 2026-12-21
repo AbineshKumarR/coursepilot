@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import useWriteReviewData from "../hooks/useWriteReviewData";
+import useNetworkStatus from "../hooks/useNetworkStatus";
+import { getCourseLoadErrorCopy } from "../utils/errorMessages";
 import { submitReview } from "../services/reviewService";
 import type { ReviewSubmissionPayload } from "../types/review";
 import ReviewForm from "../components/courses/ReviewForm";
@@ -9,6 +11,7 @@ import ReviewForm from "../components/courses/ReviewForm";
 export default function WriteReviewPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { isOnline } = useNetworkStatus();
   const {
     courses,
     teachingMethods,
@@ -141,56 +144,95 @@ export default function WriteReviewPage() {
             </p>
           </div>
         ) : hasBlockingError ? (
-          <div
-            role="alert"
-            className="rounded-2xl border border-rose-400/30 bg-[#0B101E]/[0.78] backdrop-blur-xl p-6 sm:p-8 text-center space-y-4"
-          >
-            <h2 className="text-xl font-bold text-white">
-              {coursesError && teachingMethodsError
-                ? "Unable to load review form data"
+          (() => {
+            const loadCopy = getCourseLoadErrorCopy({
+              isOnline,
+              error: coursesError ?? teachingMethodsError,
+            });
+            const heading = !isOnline
+              ? loadCopy.title
+              : coursesError && teachingMethodsError
+                ? "Unable to load review form data."
                 : coursesError
-                  ? "Unable to load course catalogue"
-                  : "Unable to load teaching methods"}
-            </h2>
-            {coursesError && (
-              <p className="text-sm text-rose-200 max-w-md mx-auto">
-                {coursesError}
-              </p>
-            )}
-            {teachingMethodsError && (
-              <p className="text-sm text-rose-200 max-w-md mx-auto">
-                {teachingMethodsError}
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={handleRetry}
-              disabled={coursesLoading || teachingMethodsLoading}
-              className="inline-flex items-center justify-center rounded-xl bg-white px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-200 transition-colors disabled:opacity-50 cursor-pointer"
-            >
-              {coursesError && !teachingMethodsError
-                ? "Retry Courses"
-                : teachingMethodsError && !coursesError
-                  ? "Retry Teaching Methods"
-                  : "Try Again"}
-            </button>
-          </div>
+                  ? "Unable to load courses."
+                  : "Unable to load teaching methods.";
+            const description = !isOnline
+              ? loadCopy.description
+              : coursesError && !teachingMethodsError
+                ? "We couldn't retrieve the course catalogue right now."
+                : "We couldn't retrieve the form details right now. Please try again.";
+
+            return (
+              <div
+                role="alert"
+                className="rounded-2xl border border-white/[0.12] bg-[#0B101E]/[0.82] backdrop-blur-xl p-6 sm:p-8 text-center space-y-4 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)]"
+              >
+                <div className="bg-rose-500/[0.12] border border-rose-400/25 w-14 h-14 rounded-2xl flex items-center justify-center mx-auto">
+                  <i
+                    className={`fa-solid ${
+                      !isOnline ? "fa-wifi" : "fa-triangle-exclamation"
+                    } text-rose-400 text-xl`}
+                    aria-hidden="true"
+                  />
+                </div>
+                <h2 className="text-xl font-bold text-[#F8FAFC]">{heading}</h2>
+                <p className="text-sm text-slate-300 max-w-md mx-auto leading-relaxed">
+                  {description}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleRetry}
+                  disabled={coursesLoading || teachingMethodsLoading}
+                  className="inline-flex items-center justify-center rounded-xl bg-white px-6 py-2.5 text-sm font-bold text-slate-950 hover:bg-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:opacity-50 cursor-pointer"
+                >
+                  {coursesError && !teachingMethodsError
+                    ? "Retry Courses"
+                    : teachingMethodsError && !coursesError
+                      ? "Retry Teaching Methods"
+                      : "Try Again"}
+                </button>
+              </div>
+            );
+          })()
         ) : (
-          <ReviewForm
-            courses={courses}
-            teachingMethods={teachingMethods}
-            initialCourseId={initialCourseId}
-            invalidCourseNotice={invalidCourseNotice}
-            onCourseChange={(courseId) => {
-              if (courseId) {
-                setDismissedInvalidNotice(true);
+          <div className="space-y-5">
+            {!isOnline && (
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-start gap-3 rounded-2xl border border-rose-400/30 bg-[#12090d]/85 backdrop-blur-xl px-4 py-3.5 text-sm text-rose-100"
+              >
+                <i
+                  className="fa-solid fa-wifi text-rose-300 mt-0.5 shrink-0"
+                  aria-hidden="true"
+                />
+                <div>
+                  <p className="font-semibold text-white">
+                    You&apos;re currently offline.
+                  </p>
+                  <p className="text-xs text-slate-300 mt-0.5">
+                    Please check your internet connection before submitting.
+                    Your entered review details stay preserved here.
+                  </p>
+                </div>
+              </div>
+            )}
+            <ReviewForm
+              courses={courses}
+              teachingMethods={teachingMethods}
+              initialCourseId={initialCourseId}
+              invalidCourseNotice={invalidCourseNotice}
+              onCourseChange={(courseId) => {
+                if (courseId) {
+                  setDismissedInvalidNotice(true);
+                }
+              }}
+              onViewCourseInExplore={(courseId) =>
+                navigate(`/explore?courseId=${encodeURIComponent(courseId)}`)
               }
-            }}
-            onViewCourseInExplore={(courseId) =>
-              navigate(`/explore?courseId=${encodeURIComponent(courseId)}`)
-            }
-            onSubmitPayload={handleReviewSubmit}
-          />
+              onSubmitPayload={handleReviewSubmit}
+            />
+          </div>
         )}
       </div>
     </div>

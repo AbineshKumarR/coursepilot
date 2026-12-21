@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from "react-router";
 
 import useCourseData from "../hooks/useCourseData";
 import useCourseFilters from "../hooks/useCourseFilters";
+import useNetworkStatus from "../hooks/useNetworkStatus";
+import { getCourseLoadErrorCopy } from "../utils/errorMessages";
 
 import FilterBar from "../components/courses/FilterBar";
 import CourseCard from "../components/courses/CourseCard";
@@ -11,6 +13,7 @@ import CourseDetail from "../components/courses/CourseDetail";
 export default function ExplorePage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const { isOnline } = useNetworkStatus();
   // 1. Fetch course and review data
   const {
     courses,
@@ -142,6 +145,11 @@ export default function ExplorePage() {
     [processedCourses]
   );
 
+  const courseLoadErrorCopy = getCourseLoadErrorCopy({
+    isOnline,
+    error: coursesError,
+  });
+
   return (
     <div className="min-h-screen bg-transparent">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-12 pb-28 sm:pb-24">
@@ -227,41 +235,73 @@ export default function ExplorePage() {
           onReset={resetFilters}
         />
 
-        {/* Refresh / Partial Review Error Banner */}
-        {hasLoadedCourses && refreshError && (
+        {/* Offline / Refresh / Partial Review Error Banner */}
+        {hasLoadedCourses && !isOnline && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-rose-400/30 bg-[#12090d]/85 backdrop-blur-xl px-5 py-3.5 text-sm text-rose-100"
+          >
+            <div className="flex items-start sm:items-center gap-3">
+              <i
+                className="fa-solid fa-wifi text-rose-300 mt-0.5 sm:mt-0 shrink-0"
+                aria-hidden="true"
+              />
+              <div>
+                <p className="font-semibold text-white">
+                  You&apos;re currently offline.
+                </p>
+                <p className="text-xs text-slate-300 mt-0.5">
+                  Please check your internet connection and try again. Showing
+                  previously loaded courses.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              disabled={isLoading}
+              className="self-start sm:self-auto shrink-0 rounded-xl border border-white/20 bg-white/[0.08] px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/[0.15] transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        )}
+
+        {hasLoadedCourses && isOnline && refreshError && (
           <div
             role="alert"
             className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 backdrop-blur-xl px-5 py-3.5 text-sm text-amber-100"
           >
             <span>
-              Could not refresh latest data ({refreshError}). Showing
+              We couldn&apos;t refresh the latest course data right now. Showing
               previously loaded records.
             </span>
             <button
               type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 cursor-pointer"
+              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 cursor-pointer"
             >
-              Retry
+              Try Again
             </button>
           </div>
         )}
 
-        {hasLoadedCourses && !refreshError && reviewsUnavailable && (
+        {hasLoadedCourses && isOnline && !refreshError && reviewsUnavailable && (
           <div
             role="alert"
             className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-amber-400/35 bg-amber-500/10 backdrop-blur-xl px-5 py-3.5 text-sm text-amber-100"
           >
             <span>
-              Courses loaded, but student reviews could not be retrieved (
-              {reviewsError}).
+              Courses loaded, but student reviews couldn&apos;t be retrieved
+              right now.
             </span>
             <button
               type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 cursor-pointer"
+              className="self-start sm:self-auto rounded-xl border border-amber-300/35 bg-amber-400/15 px-4 py-1.5 text-xs font-bold text-amber-100 hover:bg-amber-400/25 transition-colors disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70 cursor-pointer"
             >
               Retry Reviews
             </button>
@@ -270,24 +310,32 @@ export default function ExplorePage() {
 
         {/* Course Grid / Loading / Error / Empty States */}
         {coursesError && !hasLoadedCourses ? (
-          <div className="mt-12 text-center py-20 px-6 bg-white rounded-[40px] border border-rose-200 shadow-xl shadow-black/25">
-            <div className="bg-rose-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6">
-              <i className="fa-solid fa-triangle-exclamation text-rose-500 text-3xl"></i>
+          <div
+            role="alert"
+            className="mt-12 text-center py-20 px-6 bg-[#0B101E]/[0.78] rounded-[32px] border border-white/[0.12] backdrop-blur-xl shadow-[0_24px_60px_-20px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.08)]"
+          >
+            <div className="bg-rose-500/[0.12] border border-rose-400/25 w-16 h-16 rounded-2xl flex items-center justify-center mx-auto mb-6">
+              <i
+                className={`fa-solid ${
+                  !isOnline ? "fa-wifi" : "fa-triangle-exclamation"
+                } text-rose-400 text-2xl`}
+                aria-hidden="true"
+              ></i>
             </div>
 
-            <h3 className="text-2xl font-bold text-slate-800">
-              Unable to load courses
+            <h3 className="text-2xl font-bold text-[#F8FAFC] tracking-tight">
+              {courseLoadErrorCopy.title}
             </h3>
 
-            <p className="text-slate-500 mt-3 max-w-md mx-auto text-base">
-              {coursesError}
+            <p className="text-slate-300 mt-3 max-w-md mx-auto text-base leading-relaxed">
+              {courseLoadErrorCopy.description}
             </p>
 
             <button
               type="button"
               onClick={() => void loadData()}
               disabled={isLoading}
-              className="mt-8 bg-indigo-600 text-white px-8 py-3 rounded-2xl font-bold hover:bg-indigo-500 disabled:opacity-50 transition-colors"
+              className="mt-8 inline-flex items-center justify-center gap-2 rounded-2xl bg-white px-8 py-3 text-sm font-bold text-slate-950 hover:bg-slate-200 disabled:opacity-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 cursor-pointer"
             >
               Try Again
             </button>
@@ -314,8 +362,35 @@ export default function ExplorePage() {
               />
             ))}
           </div>
+        ) : courses.length === 0 ? (
+          /* No courses available in catalogue */
+          <div className="mt-12 text-center py-24 px-6 bg-white/[0.06] rounded-[40px] border border-white/15 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.10)]">
+            <div className="bg-white/[0.08] border border-white/15 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
+              <i
+                className="fa-solid fa-book-open text-slate-300 text-3xl"
+                aria-hidden="true"
+              ></i>
+            </div>
+
+            <h3 className="text-2xl font-bold text-white">
+              No courses available yet.
+            </h3>
+
+            <p className="text-slate-300 mt-3 max-w-md mx-auto text-base sm:text-lg leading-relaxed">
+              The elective catalogue is currently empty. Please check back soon.
+            </p>
+
+            <button
+              type="button"
+              onClick={() => void loadData()}
+              disabled={isLoading}
+              className="mt-10 rounded-2xl border border-white/20 bg-white/[0.10] px-10 py-3 font-bold text-white hover:bg-white/[0.18] hover:border-white/30 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 disabled:opacity-50 cursor-pointer"
+            >
+              Refresh Courses
+            </button>
+          </div>
         ) : (
-          /* Empty State */
+          /* Empty search/filter results state */
           <div className="mt-12 text-center py-24 px-6 bg-white/[0.07] rounded-[40px] border-2 border-dashed border-white/20 backdrop-blur-xl shadow-[0_18px_40px_-14px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.14)]">
             <div className="bg-white/[0.08] border border-white/15 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]">
               <i
