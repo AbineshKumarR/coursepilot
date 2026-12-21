@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import "./index.css";
@@ -7,21 +8,18 @@ import ErrorBoundary from "./components/status/ErrorBoundary";
 import ErrorFallback from "./components/status/ErrorFallback";
 import MaintenancePage from "./components/status/MaintenancePage";
 
-/**
- * Loads `App` dynamically only when maintenance mode is disabled so that:
- * 1. Maintenance mode never imports `supabase.ts` or fires unnecessary requests.
- * 2. Module-level initialization errors (e.g., missing env vars) are caught by
- *    the top-level ErrorBoundary instead of rendering a blank screen.
- */
 function AppBootstrap() {
-  const [AppComponent, setAppComponent] = useState<React.ComponentType | null>(
-    null
-  );
-  const [bootstrapError, setBootstrapError] = useState<Error | null>(null);
+  const [AppComponent, setAppComponent] =
+    useState<React.ComponentType | null>(null);
+
+  const [bootstrapError, setBootstrapError] =
+    useState<Error | null>(null);
+
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+
     setBootstrapError(null);
 
     import("./App")
@@ -30,18 +28,35 @@ function AppBootstrap() {
           setAppComponent(() => mod.default);
         }
       })
-      .catch((err) => {
-        if (import.meta.env?.DEV) {
-          console.error("[CoursePilot Bootstrap]", err);
-        } else {
+      .catch((err: unknown) => {
+        // TEMPORARY PRODUCTION DEBUGGING
+        console.error(
+          "[CoursePilot Bootstrap] Full Error:",
+          err
+        );
+
+        if (err instanceof Error) {
           console.error(
-            "[CoursePilot Bootstrap]",
-            err instanceof Error ? err.name : "LoadError"
+            "[CoursePilot Bootstrap] Error Name:",
+            err.name
+          );
+
+          console.error(
+            "[CoursePilot Bootstrap] Error Message:",
+            err.message
+          );
+
+          console.error(
+            "[CoursePilot Bootstrap] Stack Trace:",
+            err.stack
           );
         }
+
         if (active) {
           setBootstrapError(
-            err instanceof Error ? err : new Error("Failed to load app")
+            err instanceof Error
+              ? err
+              : new Error(String(err))
           );
         }
       });
@@ -64,16 +79,29 @@ function AppBootstrap() {
   }
 
   if (!AppComponent) {
-    return <div className="min-h-screen bg-[#05060a]" aria-busy="true" />;
+    return (
+      <div
+        className="min-h-screen bg-[#05060a]"
+        aria-busy="true"
+      />
+    );
   }
 
   return <AppComponent />;
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
+ReactDOM.createRoot(
+  document.getElementById("root")!
+).render(
   <React.StrictMode>
-    <ErrorBoundary onReset={() => window.location.reload()}>
-      {MAINTENANCE_MODE ? <MaintenancePage /> : <AppBootstrap />}
+    <ErrorBoundary
+      onReset={() => window.location.reload()}
+    >
+      {MAINTENANCE_MODE ? (
+        <MaintenancePage />
+      ) : (
+        <AppBootstrap />
+      )}
     </ErrorBoundary>
   </React.StrictMode>
 );
