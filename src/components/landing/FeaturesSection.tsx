@@ -490,7 +490,11 @@ function StageCard({ stage }: { stage: JourneyStage }) {
   );
 }
 
-function FeaturesSection() {
+interface FeaturesSectionProps {
+  onNextSection?: () => void;
+}
+
+function FeaturesSection({ onNextSection }: FeaturesSectionProps) {
   return (
     <section
       id="features"
@@ -760,6 +764,30 @@ function FeaturesSection() {
           </div>
         </div>
       </div>
+
+      {onNextSection && (
+        <button
+          type="button"
+          onClick={onNextSection}
+          aria-label="Scroll to next section: Why CoursePilot"
+          className="absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-4 right-3 sm:right-auto sm:left-1/2 sm:-translate-x-1/2 z-30 inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-full border border-white/30 bg-black/55 text-white/90 hover:bg-black/80 hover:text-white backdrop-blur-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white cursor-pointer"
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className="landing-scroll-chevron"
+          >
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      )}
     </section>
   );
 }

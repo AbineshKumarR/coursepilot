@@ -12,7 +12,45 @@
   will-change: transform;
 }
 
+/* Subtle continuous pulse on the primary "Explore Now" CTA */
+@keyframes hero-explore-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.3);
+  }
+  50% {
+    transform: scale(1.038);
+    box-shadow: 0 0 0 10px rgba(255, 255, 255, 0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-explore-pulse {
+    will-change: transform, box-shadow;
+    animation: hero-explore-pulse 2.6s ease-in-out 1.45s infinite;
+  }
+
+  .hero-explore-pulse:hover,
+  .hero-explore-pulse:focus-visible,
+  .hero-explore-pulse:active {
+    animation-play-state: paused;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .hero-explore-pulse {
+    animation-delay: 1.15s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .hero-explore-pulse {
+    animation: none !important;
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
   .hero-line-mask {
     overflow: visible;
   }
@@ -25,7 +63,8 @@
   [data-hero-line],
   [data-hero-lead],
   [data-hero-cta],
-  [data-hero-collab] {
+  [data-hero-collab],
+  [data-hero-scroll] {
     opacity: 1 !important;
     visibility: visible !important;
     transform: none !important;

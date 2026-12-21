@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
@@ -16,12 +16,37 @@ import LandingFooter, {
   createFooterTimeline,
   resetFooterTimelineState,
 } from "../components/landing/LandingFooter";
+import SectionNavIndicator, {
+  type LandingSectionMeta,
+} from "../components/landing/SectionNavIndicator";
 import "./LandingPage.css";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+ScrollTrigger.config({ ignoreMobileResize: true });
+
+const LANDING_SECTIONS: readonly LandingSectionMeta[] = [
+  { id: "hero", label: "Overview" },
+  { id: "features", label: "Journey" },
+  { id: "about", label: "NIT Trichy" },
+  { id: "community", label: "Get Started" },
+];
+
+function computeActivePanelIndex(
+  progress: number,
+  totalUnits: number,
+  aboutDuration: number
+): number {
+  const panel3Mid = totalUnits - 1.5 - aboutDuration;
+  const panel4Mid = totalUnits - 0.5;
+  if (progress < 0.5 / totalUnits) return 0;
+  if (progress < panel3Mid / totalUnits) return 1;
+  if (progress < panel4Mid / totalUnits) return 2;
+  return 3;
+}
 
 function LandingPage() {
   const stageRef = useRef<HTMLDivElement>(null);
+  const [activeSectionIndex, setActiveSectionIndex] = useState(0);
 
   useGSAP(
     () => {
@@ -59,17 +84,12 @@ function LandingPage() {
         }
 
         // Only allow keyboard focus inside whichever panel covers >50% of the viewport
-        const totalUnits = timelineUnitsRef.total;
-        const panel3Mid = totalUnits - 1.5 - timelineUnitsRef.aboutDuration;
-        const panel4Mid = totalUnits - 0.5;
-        const activeIndex =
-          progress < 0.5 / totalUnits
-            ? 0
-            : progress < panel3Mid / totalUnits
-              ? 1
-              : progress < panel4Mid / totalUnits
-                ? 2
-                : 3;
+        const activeIndex = computeActivePanelIndex(
+          progress,
+          timelineUnitsRef.total,
+          timelineUnitsRef.aboutDuration
+        );
+        setActiveSectionIndex((prev) => (prev === activeIndex ? prev : activeIndex));
         panels.forEach((panel, index) => {
           const shouldBeInert = index !== activeIndex;
           if (panel.inert !== shouldBeInert) {
@@ -97,7 +117,36 @@ function LandingPage() {
           if (reduceMotion) {
             gsap.set(panels, { clearProps: "transform" });
             setPanelInertStates(0, true);
+
+            // Track visible section cleanly in stacked reduced-motion layout
+            let reducedObserver: IntersectionObserver | null = null;
+            if (typeof IntersectionObserver !== "undefined") {
+              reducedObserver = new IntersectionObserver(
+                (entries) => {
+                  let bestIndex = -1;
+                  let bestRatio = 0;
+                  entries.forEach((entry) => {
+                    if (entry.isIntersecting && entry.intersectionRatio > bestRatio) {
+                      const idx = panels.indexOf(entry.target as HTMLElement);
+                      if (idx !== -1) {
+                        bestIndex = idx;
+                        bestRatio = entry.intersectionRatio;
+                      }
+                    }
+                  });
+                  if (bestIndex !== -1) {
+                    setActiveSectionIndex((prev) =>
+                      prev === bestIndex ? prev : bestIndex
+                    );
+                  }
+                },
+                { threshold: [0.35, 0.55, 0.75] }
+              );
+              panels.forEach((panel) => reducedObserver?.observe(panel));
+            }
+
             return () => {
+              reducedObserver?.disconnect();
               resetFeaturesTimelineState(panel2);
               resetAboutScrollState(panel3);
               resetFooterTimelineState(panel4);
@@ -148,6 +197,7 @@ function LandingPage() {
               { x: 0, y: 0, xPercent: 0, yPercent: -100 },
               { x: 0, y: 0, xPercent: 0, yPercent: 0, immediateRender: true }
             )
+            .addLabel("panel3Ready")
             // Pan through tall mobile Section 3 content via document scroll
             .add(panel3Scroll)
             // Panel 4 (Green): slides in from RIGHT over Panel 3 (Blue) with synchronized botanical growth
@@ -157,7 +207,8 @@ function LandingPage() {
               { x: 0, y: 0, xPercent: 100, yPercent: 0 },
               { x: 0, y: 0, xPercent: 0, yPercent: 0, immediateRender: true }
             )
-            .add(createFooterTimeline(panel4, mode), "panel4Start");
+            .add(createFooterTimeline(panel4, mode), "panel4Start")
+            .addLabel("panel4Ready");
 
           return () => {
             resetFeaturesTimelineState(panel2);
@@ -241,29 +292,63 @@ function LandingPage() {
     };
   }, []);
 
-  const handleLearnMore = useCallback(() => {
+  const scrollToSection = useCallback((index: number) => {
     const stage = stageRef.current;
-    if (!stage) return;
+    const sectionMeta = LANDING_SECTIONS[index];
+    if (!stage || !sectionMeta) return;
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      document.getElementById("features")?.scrollIntoView({ behavior: "auto" });
+      document
+        .getElementById(sectionMeta.id)
+        ?.scrollIntoView({ behavior: "auto" });
       return;
     }
 
     const st = ScrollTrigger.getAll().find((trigger) => trigger.trigger === stage);
-    if (st) {
-      const targetScroll = st.labelToScroll("panel2Stage1") ?? st.labelToScroll("panel2Ready");
-      window.scrollTo({ top: targetScroll, behavior: "smooth" });
+    if (!st) return;
+
+    let targetScroll = 0;
+    if (index === 0) {
+      targetScroll = 0;
+    } else if (index === 1) {
+      targetScroll =
+        st.labelToScroll("panel2Stage1") ?? st.labelToScroll("panel2Ready");
+    } else if (index === 2) {
+      targetScroll = st.labelToScroll("panel3Ready");
+    } else {
+      targetScroll = st.end;
     }
+
+    window.scrollTo({ top: targetScroll, behavior: "smooth" });
   }, []);
 
+  const handleLearnMore = useCallback(() => {
+    scrollToSection(1);
+  }, [scrollToSection]);
+
+  const handleGoToAbout = useCallback(() => {
+    scrollToSection(2);
+  }, [scrollToSection]);
+
+  const handleGoToCommunity = useCallback(() => {
+    scrollToSection(3);
+  }, [scrollToSection]);
+
   return (
-    <div ref={stageRef} className="landing-stage">
-      <HeroSection onLearnMore={handleLearnMore} />
-      <FeaturesSection />
-      <AboutSection />
-      <LandingFooter />
-    </div>
+    <>
+      <div ref={stageRef} className="landing-stage">
+        <HeroSection onLearnMore={handleLearnMore} />
+        <FeaturesSection onNextSection={handleGoToAbout} />
+        <AboutSection onNextSection={handleGoToCommunity} />
+        <LandingFooter />
+      </div>
+
+      <SectionNavIndicator
+        sections={LANDING_SECTIONS}
+        activeIndex={activeSectionIndex}
+        onSelect={scrollToSection}
+      />
+    </>
   );
 }
 
